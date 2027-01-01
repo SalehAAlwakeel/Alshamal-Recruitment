@@ -9,6 +9,9 @@ try {
 } catch {}
 
 const nextConfig = {
+  // Room for helper photos in the admin form (the default is 1 MB). Netlify
+  // accepts about 6 MB per request; the form shrinks photos before upload.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   images: {
     remotePatterns: supabaseHostname
       ? [
@@ -19,7 +22,6 @@ const nextConfig = {
           },
         ]
       : [],
-    unoptimized: false,
   },
 }
 

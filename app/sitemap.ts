@@ -1,15 +1,11 @@
 import type { MetadataRoute } from "next";
+import { site } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://www.shamalsaudi.com";
+  const baseUrl = site.url;
   const now = new Date();
 
-  const routes = [
-    "",
-    "/helpers",
-    "/requirements",
-    "/contact",
-  ];
+  const routes = ["", "/helpers", "/requirements", "/contact"];
 
   return routes.map((path) => ({
     url: `${baseUrl}${path}`,
@@ -18,6 +14,3 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: path === "" ? 1 : 0.8,
   }));
 }
-
-
-

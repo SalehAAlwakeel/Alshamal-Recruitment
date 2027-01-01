@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
 // Supabase Project URL is NOT a secret. We can safely hardcode it as a fallback
-// so Vercel env var propagation issues don't break the entire admin site.
+// so a missing SUPABASE_URL setting doesn't break the whole site.
 const FALLBACK_SUPABASE_URL = "https://wcthffgiqvtomzhxybct.supabase.co";
 
 function requireAnyEnv(names: string[]): string {
@@ -35,7 +35,6 @@ export function getSupabaseAdmin() {
     return fetch(input, {
       ...(init || {}),
       cache: "no-store",
-      next: { revalidate: 0 },
     });
   };
 

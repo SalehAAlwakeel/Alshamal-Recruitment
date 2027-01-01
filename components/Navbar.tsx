@@ -2,155 +2,162 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { phones, site, telLink, whatsappLink } from "@/lib/site";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { usePhoneLabel } from "./PhoneList";
+import { ChatIcon, ClockIcon, CloseIcon, MenuIcon, PhoneIcon } from "./Icons";
 
-export default function Navbar() {
-  const { t } = useLanguage();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
+function PhoneBar() {
+  const { t, language } = useLanguage();
+  const label = usePhoneLabel();
 
   return (
-    <header className="sticky top-0 z-40">
-      <nav className="relative bg-primary-950/95 text-white backdrop-blur-xl border-b border-primary-900/70">
-        <div className="w-full px-4 py-3">
-          <div className="flex items-center justify-between gap-6">
-            {/* Logo + name */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative h-10 w-10 md:h-12 md:w-12 rounded-full overflow-hidden ring-2 ring-primary-300/80 shadow-md shadow-black/40">
-                <Image
-                  src="/logo.jpg"
-                  alt="Shamal Recruitment Logo"
-                  fill
-                  className="object-cover"
-                  style={{ backgroundColor: "transparent" }}
-                />
-              </div>
-              <div className="flex flex-col leading-tight">
-                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-200 group-hover:text-primary-100 transition-colors">
-                  Shamal
-                </span>
-                <span className="text-lg md:text-xl font-extrabold text-white">
-                  {t.officeName}
-                </span>
-              </div>
-            </Link>
-
-            {/* Desktop nav links centered */}
-            <div className="hidden md:flex flex-1 items-center justify-center gap-8">
-              <Link
-                href="/"
-                className="px-2 text-sm md:text-base font-medium tracking-wide text-white/80 hover:text-white transition-colors"
-              >
-                {t.nav.home}
-              </Link>
-              <Link
-                href="/helpers"
-                className="px-2 text-sm md:text-base font-medium tracking-wide text-white/80 hover:text-white transition-colors"
-              >
-                {t.nav.browseMaids}
-              </Link>
-              <Link
-                href="/requirements"
-                className="px-2 text-sm md:text-base font-medium tracking-wide text-white/80 hover:text-white transition-colors"
-              >
-                {t.nav.requirements}
-              </Link>
-              <Link
-                href="/contact"
-                className="relative px-2 text-sm md:text-base font-medium tracking-wide text-white/80 hover:text-white transition-colors group"
-              >
-                <span>{t.nav.contactUs}</span>
-                <span
-                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-[2px] -translate-x-1/2 bg-primary-300 rounded-full transition-all duration-300 w-0 group-hover:w-10 ${
-                    pathname === "/contact" ? "w-10" : ""
-                  }`}
-                />
-              </Link>
-            </div>
-
-            {/* Right side actions */}
-            <div className="flex items-center gap-3">
-              {/* Language switcher always visible */}
-              <div className="hidden sm:block">
-                <LanguageSwitcher />
-              </div>
-
-              {/* Mobile burger */}
-              <button
-                type="button"
-                aria-label="Toggle navigation menu"
-                className="inline-flex items-center justify-center rounded-full border border-white/60 bg-transparent px-2.5 py-2 text-white shadow-sm md:hidden"
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                <span className="sr-only">Menu</span>
-                <div className="space-y-1">
-                  <span
-                    className={`block h-0.5 w-5 rounded-full bg-white transition-transform ${
-                      menuOpen ? "translate-y-1.5 rotate-45" : ""
-                    }`}
-                  />
-                  <span
-                    className={`block h-0.5 w-5 rounded-full bg-white transition-opacity ${
-                      menuOpen ? "opacity-0" : "opacity-100"
-                    }`}
-                  />
-                  <span
-                    className={`block h-0.5 w-5 rounded-full bg-white transition-transform ${
-                      menuOpen ? "-translate-y-1.5 -rotate-45" : ""
-                    }`}
-                  />
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Mobile side menu */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <button
-            className="absolute inset-0 bg-black/40"
-            aria-label="Close menu"
-            onClick={() => setMenuOpen(false)}
-          />
-          <div className="relative ml-auto h-full w-64 bg-gradient-to-b from-slate-800 to-primary-950 text-white shadow-2xl flex flex-col gap-4 px-5 py-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-white/90">
-                {t.officeName}
+    <div className="bg-primary-900 text-white">
+      <div className="mx-auto flex h-10 w-full max-w-6xl items-center justify-between gap-6 px-2 sm:px-6">
+        <ul className="flex w-full items-center justify-between sm:justify-start sm:gap-6 lg:w-auto">
+          {phones.map((p) => (
+            <li key={p.number} className="flex items-center">
+              {p.whatsapp && (
+                <a
+                  href={whatsappLink(undefined, p.number)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${t.phones.whatsapp} ${p.number}`}
+                  className="flex h-10 items-center gap-[3px] px-0.5 text-mint hover:text-white min-[380px]:gap-1 min-[380px]:px-1"
+                >
+                  <ChatIcon className="h-3.5 w-3.5 min-[380px]:h-4 min-[380px]:w-4" />
+                  {!p.call && <PhoneNumber value={p.number} />}
+                </a>
+              )}
+              {p.call && (
+                <a
+                  href={telLink(p.number)}
+                  aria-label={`${t.phones.call} ${p.number}`}
+                  className="flex h-10 items-center gap-[3px] px-0.5 text-mint hover:text-white min-[380px]:gap-1 min-[380px]:px-1"
+                >
+                  <PhoneIcon className="h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5" />
+                  <PhoneNumber value={p.number} />
+                </a>
+              )}
+              <span className="hidden ps-1 text-xs text-primary-200 md:inline">
+                {label(p)}
               </span>
-              <button
-                aria-label="Close menu"
-                className="text-white/80"
-                onClick={() => setMenuOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <nav className="flex flex-col gap-3 text-white">
-              <Link href="/" onClick={() => setMenuOpen(false)}>
-                {t.nav.home}
-              </Link>
-              <Link href="/helpers" onClick={() => setMenuOpen(false)}>
-                {t.nav.browseMaids}
-              </Link>
-              <Link href="/requirements" onClick={() => setMenuOpen(false)}>
-                {t.nav.requirements}
-              </Link>
-              <Link href="/contact" onClick={() => setMenuOpen(false)}>
-                {t.nav.contactUs}
-              </Link>
-            </nav>
-            <div className="mt-4">
-              <LanguageSwitcher />
-            </div>
-          </div>
-        </div>
-      )}
-    </header>
+            </li>
+          ))}
+        </ul>
+        <p className="hidden shrink-0 items-center gap-2 text-xs text-primary-100 lg:flex">
+          <ClockIcon className="h-4 w-4" />
+          {site.hours[language]}
+        </p>
+      </div>
+    </div>
   );
 }
 
+const PhoneNumber = ({ value }: { value: string }) => (
+  <span
+    dir="ltr"
+    className="text-[clamp(10px,3.1vw,12px)] font-semibold tabular-nums text-white min-[400px]:text-[13px] sm:text-sm"
+  >
+    {value}
+  </span>
+);
+
+export default function Navbar() {
+  const { t, language } = useLanguage();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const links = [
+    { href: "/", label: t.nav.home },
+    { href: "/helpers", label: t.nav.browseMaids },
+    { href: "/requirements", label: t.nav.requirements },
+    { href: "/contact", label: t.nav.contactUs },
+  ];
+
+  const isCurrent = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+  return (
+    <header className="sticky top-0 z-40 shadow-[0_1px_0_rgba(11,44,86,0.12)]">
+      <PhoneBar />
+      <nav aria-label={t.nav.label} className="bg-white">
+        <div className="wrap flex h-16 items-center justify-between gap-4 md:h-[72px]">
+          <Link href="/" className="flex min-w-0 items-center gap-3">
+            <Image
+              src="/logo.svg"
+              alt=""
+              width={48}
+              height={48}
+              priority
+              unoptimized
+              className="h-11 w-11 shrink-0 md:h-12 md:w-12"
+            />
+            <span className="truncate text-[min(4.3vw,1rem)] font-extrabold text-primary-700 md:text-lg">
+              {site.name[language]}
+            </span>
+          </Link>
+
+          <div className="hidden items-center gap-1 md:flex">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={isCurrent(l.href) ? "page" : undefined}
+                className={`rounded-full px-4 py-2 text-[15px] transition-colors ${
+                  isCurrent(l.href)
+                    ? "bg-primary-50 font-semibold text-primary-700"
+                    : "text-slate-600 hover:text-primary-700"
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <LanguageSwitcher />
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? t.nav.closeMenu : t.nav.openMenu}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary-700 md:hidden"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div
+            id="mobile-menu"
+            className="absolute inset-x-0 border-t border-slate-200 bg-white px-4 pb-6 pt-2 shadow-xl md:hidden"
+          >
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={isCurrent(l.href) ? "page" : undefined}
+                className={`block border-b border-slate-100 py-4 text-lg ${
+                  isCurrent(l.href)
+                    ? "font-bold text-primary-700"
+                    : "text-slate-700"
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <div className="pt-4">
+              <LanguageSwitcher />
+            </div>
+          </div>
+        )}
+      </nav>
+    </header>
+  );
+}

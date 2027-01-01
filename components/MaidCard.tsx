@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { Maid } from "@/types/maid";
+import { findCountry } from "@/lib/site";
+import { useLanguage } from "@/contexts/LanguageContext";
 import ImageLightbox from "./ImageLightbox";
 import InquiryModal from "./InquiryModal";
-import { useLanguage } from "@/contexts/LanguageContext";
 
 interface MaidCardProps {
   maid: Maid;
@@ -13,61 +14,76 @@ interface MaidCardProps {
 }
 
 export default function MaidCard({ maid, maidDisplayId }: MaidCardProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
 
-  // Display ID in the form "ID 0001" instead of "MAID0001"
-  const displayId = maidDisplayId.startsWith("MAID")
-    ? `ID ${maidDisplayId.replace("MAID", "")}`
-    : `ID ${maidDisplayId}`;
-
-  const handleImageClick = () => {
-    if (maid.photos.length > 0) {
-      setCurrentImageIndex(0);
-      setLightboxOpen(true);
-    }
-  };
+  // Show "0001" instead of "MAID0001"
+  const displayId = maidDisplayId.replace("MAID", "");
+  const country = findCountry(maid.nationality);
 
   return (
     <>
-      <div className="bg-primary-800/80 rounded-3xl border border-primary-700/70 shadow-xl overflow-hidden hover:shadow-2xl transition-shadow text-primary-50">
-        {/* Maid ID at the top */}
-        <div className="bg-primary-900/70 px-4 py-2 border-b border-primary-700/80">
-          <p className="text-sm font-mono font-semibold text-white/90">
-            {displayId}
-          </p>
-        </div>
-        
-        {/* Photo */}
-        <div
-          className="relative h-64 w-full cursor-pointer"
-          onClick={handleImageClick}
+      <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <button
+          type="button"
+          disabled={maid.photos.length === 0}
+          onClick={() => {
+            setCurrentImageIndex(0);
+            setLightboxOpen(true);
+          }}
+          aria-label={`${t.maids.viewPhotos} ${displayId}`}
+          className="relative block aspect-[4/5] w-full bg-slate-100"
         >
           <Image
             src={maid.photos[0] || "/helpers/placeholder.svg"}
-            alt={maidDisplayId}
+            alt=""
             fill
+            sizes="(min-width: 1280px) 270px, (min-width: 1024px) 33vw, 50vw"
             className="object-cover"
           />
           {maid.photos.length > 1 && (
-            <div className="absolute top-2 right-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+            <span
+              dir="ltr"
+              className="absolute end-2 top-2 rounded-full bg-primary-950/75 px-2.5 py-1 text-xs font-semibold text-white"
+            >
               +{maid.photos.length - 1}
-            </div>
+            </span>
           )}
-        </div>
-        
-        {/* Inquire Button */}
-        <div className="p-4">
+        </button>
+
+        <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p
+              dir="ltr"
+              className="text-lg font-bold tabular-nums text-primary-800"
+            >
+              {displayId}
+            </p>
+            {country && (
+              <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                <Image
+                  src={country.flag}
+                  alt=""
+                  width={20}
+                  height={20}
+                  unoptimized
+                  className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
+                />
+                {country.name[language]}
+              </p>
+            )}
+          </div>
           <button
+            type="button"
             onClick={() => setInquiryModalOpen(true)}
-            className="block w-full bg-white text-primary-800 text-center px-4 py-3 rounded-lg font-semibold hover:bg-primary-50 transition-colors shadow-md shadow-primary-900/30"
+            className="mt-auto w-full rounded-full bg-leaf-600 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-leaf-700 sm:text-base"
           >
             {t.maids.inquire}
           </button>
         </div>
-      </div>
+      </article>
 
       <ImageLightbox
         images={maid.photos}
@@ -86,9 +102,8 @@ export default function MaidCard({ maid, maidDisplayId }: MaidCardProps) {
       <InquiryModal
         isOpen={inquiryModalOpen}
         onClose={() => setInquiryModalOpen(false)}
-        maidId={displayId}
+        maidId={maidDisplayId}
       />
     </>
   );
 }
-

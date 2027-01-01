@@ -5,6 +5,8 @@ import Image from "next/image";
 import { createMaidAction, updateMaidAction } from "@/app/actions/maids";
 import type { Maid } from "@/types/maid";
 import { getMaidDisplayId } from "@/lib/utils";
+import { countries } from "@/lib/site";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
 interface MaidFormProps {
   maid?: Maid | null;
@@ -13,19 +15,14 @@ interface MaidFormProps {
   onCancel: () => void;
 }
 
-const NATIONALITIES = [
-  "Philippines",
-  "Indonesia",
-  "Kenya",
-  "Ethiopia",
-  "Sri Lanka",
-  "Nepal",
-  "India",
-  "Uganda",
-  "Other",
-];
+const NATIONALITIES = [...countries.map((c) => c.key), "Other"];
 
-export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: MaidFormProps) {
+export default function MaidForm({
+  maid,
+  allMaids = [],
+  onSuccess,
+  onCancel,
+}: MaidFormProps) {
   const [formData, setFormData] = useState({
     nationality: "",
     customNationality: "",
@@ -42,8 +39,9 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
         nationality: NATIONALITIES.includes(maid.nationality)
           ? maid.nationality
           : "Other",
-        customNationality:
-          NATIONALITIES.includes(maid.nationality) ? "" : maid.nationality,
+        customNationality: NATIONALITIES.includes(maid.nationality)
+          ? ""
+          : maid.nationality,
       });
       setExistingPhotos(maid.photos);
     } else {
@@ -82,14 +80,14 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
         if (result.success) {
           onSuccess();
         } else {
-          setErrors({ submit: result.error || "Failed to update maid" });
+          setErrors({ submit: result.error || "The changes were not saved" });
         }
       } else {
         const result = await createMaidAction(formDataToSend);
         if (result.success) {
           onSuccess();
         } else {
-          setErrors({ submit: result.error || "Failed to create maid" });
+          setErrors({ submit: result.error || "The helper was not added" });
         }
       }
     } catch (error: any) {
@@ -99,17 +97,21 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
     }
   };
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const files = Array.from(e.target.files);
-      if (files.length + photos.length > 5) {
-        setErrors({
-          photos: "Maximum 5 photos allowed",
-        });
-        return;
-      }
-      setPhotos([...photos, ...files]);
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = ""; // so the same photo can be chosen again
+    if (files.length + existingPhotos.length + photos.length > 5) {
+      setErrors({ photos: "You can add up to 5 photos" });
+      return;
+    }
+    try {
+      const smaller = await Promise.all(files.map(shrinkPhoto));
+      setPhotos((current) => [...current, ...smaller]);
       setErrors({});
+    } catch {
+      setErrors({
+        photos: "This photo could not be opened. Use JPG, PNG or WebP.",
+      });
     }
   };
 
@@ -124,45 +126,44 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
   const totalPhotos = existingPhotos.length + photos.length;
   const canAddMore = totalPhotos < 5;
 
-  const maidDisplayId = maid && allMaids.length > 0 
-    ? getMaidDisplayId(maid, allMaids) 
-    : null;
+  const maidDisplayId =
+    maid && allMaids.length > 0 ? getMaidDisplayId(maid, allMaids) : null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-primary-950/60 p-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white">
         <div className="p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">
-            {maid ? "Edit Helper" : "Add New Helper"}
+          <h2 className="mb-6 text-2xl font-bold text-primary-800">
+            {maid ? "Edit helper" : "Add helper"}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Show Helper ID only when editing */}
             {maid && maidDisplayId && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
                   Helper ID
                 </label>
                 <input
                   type="text"
                   value={maidDisplayId}
                   readOnly
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed font-mono"
+                  className="field bg-slate-50"
                 />
               </div>
             )}
 
             {/* Nationality (for both new and existing maids) */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nationality <span className="text-red-500">*</span>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Country <span className="text-red-500">*</span>
               </label>
               <select
                 value={formData.nationality}
                 onChange={(e) =>
                   setFormData({ ...formData, nationality: e.target.value })
                 }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="field"
                 required
               >
                 <option value="">Select...</option>
@@ -182,21 +183,20 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
                       customNationality: e.target.value,
                     })
                   }
-                  placeholder="Enter nationality"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent mt-2"
+                  placeholder="Enter the country"
+                  className="field mt-2"
                   required
                 />
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Photos <span className="text-red-500">*</span> (1-5 images, max
-                2MB each)
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Photos <span className="text-red-500">*</span> (1 to 5)
               </label>
               {existingPhotos.length > 0 && (
                 <div className="mb-2">
-                  <p className="text-sm text-gray-600 mb-2">Existing photos:</p>
+                  <p className="mb-2 text-sm text-gray-600">Existing photos:</p>
                   <div className="flex flex-wrap gap-2">
                     {existingPhotos.map((photo, index) => (
                       <div key={index} className="relative h-20 w-20">
@@ -204,12 +204,12 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
                           src={photo}
                           alt={`Photo ${index + 1}`}
                           fill
-                          className="object-cover rounded"
+                          className="rounded object-cover"
                         />
                         <button
                           type="button"
                           onClick={() => removeExistingPhoto(index)}
-                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs z-10"
+                          className="absolute -right-2 -top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs text-white"
                         >
                           ×
                         </button>
@@ -220,7 +220,7 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
               )}
               {photos.length > 0 && (
                 <div className="mb-2">
-                  <p className="text-sm text-gray-600 mb-2">New photos:</p>
+                  <p className="mb-2 text-sm text-gray-600">New photos:</p>
                   <div className="flex flex-wrap gap-2">
                     {photos.map((photo, index) => (
                       <div key={index} className="relative">
@@ -228,12 +228,12 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
                         <img
                           src={URL.createObjectURL(photo)}
                           alt={`New photo ${index + 1}`}
-                          className="h-20 w-20 object-cover rounded"
+                          className="h-20 w-20 rounded object-cover"
                         />
                         <button
                           type="button"
                           onClick={() => removePhoto(index)}
-                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                          className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs text-white"
                         >
                           ×
                         </button>
@@ -248,22 +248,22 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
                   accept="image/jpeg,image/jpg,image/png,image/webp"
                   multiple
                   onChange={handlePhotoChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="field"
                 />
               )}
               {errors.photos && (
-                <p className="text-red-500 text-sm mt-1">{errors.photos}</p>
+                <p className="mt-1 text-sm text-red-500">{errors.photos}</p>
               )}
               {totalPhotos === 0 && (
-                <p className="text-red-500 text-sm mt-1">
+                <p className="mt-1 text-sm text-red-500">
                   At least one photo is required
                 </p>
               )}
             </div>
 
             {errors.submit && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-red-700 text-sm">{errors.submit}</p>
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                <p className="text-sm text-red-700">{errors.submit}</p>
               </div>
             )}
 
@@ -271,18 +271,18 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
               <button
                 type="submit"
                 disabled={isSubmitting || totalPhotos === 0}
-                className="flex-1 bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-primary-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                className="btn-blue flex-1"
               >
                 {isSubmitting
                   ? "Saving..."
                   : maid
-                    ? "Update Helper"
-                    : "Create Helper"}
+                    ? "Save changes"
+                    : "Add helper"}
               </button>
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
+                className="btn-outline flex-1"
               >
                 Cancel
               </button>
@@ -293,4 +293,3 @@ export default function MaidForm({ maid, allMaids = [], onSuccess, onCancel }: M
     </div>
   );
 }
-

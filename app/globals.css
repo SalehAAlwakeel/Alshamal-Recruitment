@@ -1,92 +1,72 @@
+@import "@fontsource-variable/alexandria";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  /* Use the same deep purple tones as the hero / primary background */
-  --background-start-rgb: 7, 7, 51; /* approx primary-900 (#070733) */
-  --background-end-rgb: 19, 19, 102; /* approx primary-700 (#131366) */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 7.5rem;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-leaf-500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background-color: rgb(var(--background-start-rgb));
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .section-title {
+    @apply text-balance text-3xl font-extrabold leading-snug text-primary-800 md:text-4xl md:leading-snug;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-base font-semibold transition-colors;
+  }
+
+  .btn-green {
+    @apply btn bg-leaf-600 text-white hover:bg-leaf-700;
+  }
+
+  .btn-blue {
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-slate-400;
+  }
+
+  .btn-outline {
+    @apply btn border-2 border-primary-600 py-3 text-primary-700 hover:bg-primary-50;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-ink placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200;
+  }
+
+  .field-error {
+    @apply border-red-500;
+  }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
-
-  /* Nicer horizontal scrollbar for countries strip */
-  .countries-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
-  }
-
-  .countries-scroll::-webkit-scrollbar {
-    height: 6px;
-  }
-
-  .countries-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .countries-scroll::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: 9999px;
-  }
-
-  .countries-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.5);
-  }
 }
-
-/* Subtle floating background animation utilities */
-@keyframes float-slow {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(12px, -18px, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes float-slower {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(-16px, 24px, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.animate-float-slow {
-  animation: float-slow 26s ease-in-out infinite;
-}
-
-.animate-float-slower {
-  animation: float-slower 32s ease-in-out infinite;
-}
-
-/* RTL Support */
-[dir="rtl"] {
-  direction: rtl;
-}
-
-[dir="ltr"] {
-  direction: ltr;
-}
-
-/* Arabic font support */
-[dir="rtl"] body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-

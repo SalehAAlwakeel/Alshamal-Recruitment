@@ -29,9 +29,11 @@ export default function MaidDetailImages({
 
   return (
     <>
-      <div className="relative h-96 md:h-full">
-        <div
-          className="relative h-full w-full cursor-pointer"
+      <div>
+        <button
+          type="button"
+          aria-label={t.maids.viewPhotos}
+          className="relative block aspect-[4/5] w-full overflow-hidden rounded-3xl bg-slate-100"
           onClick={() => handleImageClick(0)}
         >
           <Image
@@ -41,37 +43,37 @@ export default function MaidDetailImages({
             className="object-cover"
           />
           {photos.length > 1 && (
-            <div className="absolute top-4 right-4 bg-black bg-opacity-50 text-white text-sm px-3 py-1 rounded">
-              {t.maids.clickToView} ({photos.length})
-            </div>
+            <span className="absolute end-4 top-4 rounded-full bg-primary-950/75 px-3 py-1 text-sm text-white">
+              {t.maids.viewPhotos} ({photos.length})
+            </span>
           )}
-        </div>
-      </div>
+        </button>
 
-      {/* Additional photos */}
-      {photos.length > 1 && (
-        <div className="p-8 border-t border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">
-            {t.maids.additionalPhotos}
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {photos.slice(1).map((photo, index) => (
-              <div
-                key={index}
-                className="relative h-48 cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={() => handleImageClick(index + 1)}
-              >
-                <Image
-                  src={photo}
-                  alt={`${maidName} - Photo ${index + 2}`}
-                  fill
-                  className="object-cover rounded-lg"
-                />
-              </div>
-            ))}
+        {/* Additional photos */}
+        {photos.length > 1 && (
+          <div className="mt-6">
+            <h2 className="mb-4 text-xl font-bold text-primary-800">
+              {t.maids.additionalPhotos}
+            </h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {photos.slice(1).map((photo, index) => (
+                <div
+                  key={index}
+                  className="relative h-48 cursor-pointer transition-opacity hover:opacity-80"
+                  onClick={() => handleImageClick(index + 1)}
+                >
+                  <Image
+                    src={photo}
+                    alt={`${maidName} - Photo ${index + 2}`}
+                    fill
+                    className="rounded-lg object-cover"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <ImageLightbox
         images={photos}
@@ -95,4 +97,3 @@ export default function MaidDetailImages({
     </>
   );
 }
-

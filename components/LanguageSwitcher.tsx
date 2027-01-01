@@ -1,23 +1,19 @@
 "use client";
 
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Language } from "@/lib/translations";
 
 export default function LanguageSwitcher() {
   const { language, setLanguage } = useLanguage();
-
-  const toggleLanguage = () => {
-    setLanguage(language === "en" ? "ar" : "en");
-  };
+  const next = language === "en" ? "ar" : "en";
 
   return (
     <button
-      onClick={toggleLanguage}
-      className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors"
-      aria-label="Switch language"
+      type="button"
+      onClick={() => setLanguage(next)}
+      lang={next}
+      className="ms-1 rounded-full border border-primary-200 px-4 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50"
     >
-      {language === "en" ? "العربية" : "English"}
+      {next === "ar" ? "العربية" : "English"}
     </button>
   );
 }
-

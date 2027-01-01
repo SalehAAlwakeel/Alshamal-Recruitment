@@ -9,12 +9,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/admin/helpers", request.url));
   }
 
-  // Protect admin routes
-  if (pathname.startsWith("/admin/helpers")) {
-    const session = request.cookies.get("admin_session");
-    if (session?.value !== "authenticated") {
-      return NextResponse.redirect(new URL("/admin", request.url));
-    }
+  // Quick redirect for visitors without a session. The real check of the
+  // session is in lib/auth.ts, on the page and in every admin action.
+  if (!request.cookies.has("admin_session")) {
+    return NextResponse.redirect(new URL("/admin", request.url));
   }
 
   return NextResponse.next();
@@ -23,4 +21,3 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: ["/admin/maids/:path*", "/admin/helpers/:path*"],
 };
-

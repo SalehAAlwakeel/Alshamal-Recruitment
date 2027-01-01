@@ -15,7 +15,7 @@ export const maidSchema = z.object({
 });
 
 export const leadSchema = z.object({
-  maidId: z.string().min(1, "Helper ID is required"),
+  maidId: z.string().min(1, "Helper ID is required").max(40),
   name: z.string().min(1, "Name is required").max(100),
   phone: z
     .string()
@@ -33,10 +33,6 @@ export const leadSchema = z.object({
     ),
   email: z.string().email().optional().or(z.literal("")),
   message: z.string().max(1000).optional(),
-});
-
-export const loginSchema = z.object({
-  password: z.string().min(1, "Password is required"),
 });
 
 // Helper to clean phone number

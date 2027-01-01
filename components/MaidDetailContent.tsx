@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { findCountry } from "@/lib/site";
+import type { Maid } from "@/types/maid";
 import MaidDetailImages from "./MaidDetailImages";
 import InquiryModal from "./InquiryModal";
-import type { Maid } from "@/types/maid";
 
 interface MaidDetailContentProps {
   maid: Maid;
@@ -16,78 +17,54 @@ export default function MaidDetailContent({
   maid,
   maidDisplayId,
 }: MaidDetailContentProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
+  const displayId = maidDisplayId.replace("MAID", "");
 
-  const helperNameForAlt = `${t.maids.maidId} ${maidDisplayId}`;
+  // Age, arrival and experience are left out: the admin form fills in the same
+  // placeholder values for every helper.
+  const details: [string, string][] = [
+    [
+      t.maids.nationality,
+      findCountry(maid.nationality)?.name[language] ?? maid.nationality,
+    ],
+  ];
+  if (maid.notes) details.push([t.maids.notes, maid.notes]);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="wrap py-10 md:py-14">
       <Link
         href="/helpers"
-        className="text-primary-600 hover:text-primary-700 mb-4 inline-block"
+        className="font-semibold text-primary-600 underline underline-offset-4 hover:text-primary-800"
       >
         {t.maids.backToMaids}
       </Link>
 
-      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-        <div className="md:flex">
-          <div className="md:w-1/2">
-            <MaidDetailImages
-              photos={maid.photos}
-              maidId={maidDisplayId}
-              maidName={helperNameForAlt}
-            />
-          </div>
-          <div className="md:w-1/2 p-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4">
-              {t.maids.maidId}: {maidDisplayId}
-            </h1>
-            <div className="space-y-4 mb-6">
-              <div>
-                <span className="font-semibold text-gray-700">{t.maids.maidId}:</span>{" "}
-                <span className="text-gray-600 font-mono">{maidDisplayId}</span>
+      <div className="mt-6 grid gap-10 md:grid-cols-2">
+        <MaidDetailImages
+          photos={maid.photos}
+          maidId={maidDisplayId}
+          maidName={`${t.maids.maidId} ${displayId}`}
+        />
+        <div>
+          <h1 className="text-3xl font-extrabold text-primary-800 md:text-4xl">
+            {t.maids.maidId} <span dir="ltr">{displayId}</span>
+          </h1>
+          <dl className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+            {details.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-6 py-4">
+                <dt className="text-slate-600">{label}</dt>
+                <dd className="font-semibold">{value}</dd>
               </div>
-              <div>
-                <span className="font-semibold text-gray-700">{t.maids.age}:</span>{" "}
-                <span className="text-gray-600">{maid.age}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">{t.maids.nationality}:</span>{" "}
-                <span className="text-gray-600">{maid.nationality}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">{t.maids.eta}:</span>{" "}
-                <span className="text-gray-600">{maid.etaDays} {t.maids.days}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">{t.maids.experience}:</span>{" "}
-                <span className="text-gray-600">
-                  {maid.hasExperience ? t.maids.yes : t.maids.no}
-                </span>
-              </div>
-              {maid.hasExperience && maid.yearsExperience && (
-                <div>
-                  <span className="font-semibold text-gray-700">
-                    {t.maids.yearsExperience}:
-                  </span>{" "}
-                  <span className="text-gray-600">{maid.yearsExperience} {t.maids.years}</span>
-                </div>
-              )}
-              {maid.notes && (
-                <div>
-                  <span className="font-semibold text-gray-700">{t.maids.notes}:</span>
-                  <p className="text-gray-600 mt-1">{maid.notes}</p>
-                </div>
-              )}
-            </div>
-            <button
-              onClick={() => setInquiryModalOpen(true)}
-              className="inline-block bg-primary-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
-            >
-              {t.maids.inquire}
-            </button>
-          </div>
+            ))}
+          </dl>
+          <button
+            type="button"
+            onClick={() => setInquiryModalOpen(true)}
+            className="btn-green mt-8"
+          >
+            {t.maids.inquire}
+          </button>
         </div>
       </div>
 
@@ -99,4 +76,3 @@ export default function MaidDetailContent({
     </div>
   );
 }
-

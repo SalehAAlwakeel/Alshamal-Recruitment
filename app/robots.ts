@@ -1,17 +1,10 @@
 import type { MetadataRoute } from "next";
+import { site } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-      },
-    ],
-    sitemap: "https://www.shamalsaudi.com/sitemap.xml",
-    host: "https://www.shamalsaudi.com",
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api"] }],
+    sitemap: `${site.url}/sitemap.xml`,
+    host: site.url,
   };
 }
-
-
-

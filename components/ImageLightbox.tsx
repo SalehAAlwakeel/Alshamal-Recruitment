@@ -86,17 +86,17 @@ export default function ImageLightbox({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[9999] bg-black bg-opacity-100 flex items-center justify-center"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-primary-950"
           onClick={onClose}
         >
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors z-10"
-            aria-label="Close"
+            className="absolute right-4 top-4 z-10 text-white transition-colors hover:text-gray-300"
+            aria-label={t.maids.close}
           >
             <svg
-              className="w-8 h-8"
+              className="h-8 w-8"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -117,11 +117,11 @@ export default function ImageLightbox({
                 e.stopPropagation();
                 handlePrevious();
               }}
-              className="absolute left-4 text-white hover:text-gray-300 transition-colors z-10"
-              aria-label="Previous image"
+              className="absolute left-4 z-10 text-white transition-colors hover:text-gray-300"
+              aria-label={t.maids.previous}
             >
               <svg
-                className="w-10 h-10"
+                className="h-10 w-10"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -143,11 +143,11 @@ export default function ImageLightbox({
                 e.stopPropagation();
                 handleNext();
               }}
-              className="absolute right-4 text-white hover:text-gray-300 transition-colors z-10"
-              aria-label="Next image"
+              className="absolute right-4 z-10 text-white transition-colors hover:text-gray-300"
+              aria-label={t.maids.next}
             >
               <svg
-                className="w-10 h-10"
+                className="h-10 w-10"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -164,7 +164,7 @@ export default function ImageLightbox({
 
           {/* Image container */}
           <div
-            className="relative max-w-7xl max-h-[90vh] w-full h-full flex flex-col items-center justify-center px-4 pb-32"
+            className="relative flex h-full max-h-[90vh] w-full max-w-7xl flex-col items-center justify-center px-4 pb-32"
             onClick={(e) => e.stopPropagation()}
           >
             <motion.div
@@ -173,7 +173,7 @@ export default function ImageLightbox({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full h-full flex items-center justify-center"
+              className="relative flex h-full w-full items-center justify-center"
             >
               <Image
                 src={images[currentIndex] || "/helpers/placeholder.svg"}
@@ -186,7 +186,7 @@ export default function ImageLightbox({
 
             {/* Image counter */}
             {images.length > 1 && (
-              <div className="absolute top-4 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
+              <div className="absolute top-4 rounded bg-black bg-opacity-50 px-3 py-1 text-sm text-white">
                 {currentIndex + 1} / {images.length}
               </div>
             )}
@@ -203,7 +203,7 @@ export default function ImageLightbox({
                     onClose();
                   }
                 }}
-                className="inline-block bg-primary-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-lg"
+                className="btn-green"
               >
                 {t.maids.inquire}
               </button>
@@ -212,8 +212,8 @@ export default function ImageLightbox({
 
           {/* Thumbnail strip */}
           {images.length > 1 && (
-            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 p-4 overflow-x-auto">
-              <div className="flex gap-2 justify-center">
+            <div className="absolute bottom-0 left-0 right-0 overflow-x-auto bg-black bg-opacity-50 p-4">
+              <div className="flex justify-center gap-2">
                 {images.map((image, index) => (
                   <button
                     key={index}
@@ -221,9 +221,9 @@ export default function ImageLightbox({
                       e.stopPropagation();
                       onNavigate(index);
                     }}
-                    className={`relative w-20 h-20 flex-shrink-0 rounded overflow-hidden border-2 transition-all ${
+                    className={`relative h-20 w-20 flex-shrink-0 overflow-hidden rounded border-2 transition-all ${
                       index === currentIndex
-                        ? "border-primary-500 scale-110"
+                        ? "scale-110 border-primary-500"
                         : "border-transparent opacity-60 hover:opacity-100"
                     }`}
                   >
@@ -243,4 +243,3 @@ export default function ImageLightbox({
     </AnimatePresence>
   );
 }
-
