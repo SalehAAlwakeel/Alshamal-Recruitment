@@ -4,53 +4,39 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import type { Maid } from "@/types/maid";
+import type { Lead } from "@/types/lead";
 import { getMaidDisplayId } from "@/lib/utils";
+import { findCountry, telLink, whatsappLink } from "@/lib/site";
 import { deleteMaidAction } from "@/app/actions/maids";
 import { logoutAction } from "@/app/actions/auth";
 import MaidForm from "./MaidForm";
 
 interface AdminMaidsClientProps {
   initialMaids: Maid[];
+  leads: Lead[];
 }
 
-export default function AdminMaidsClient({ initialMaids }: AdminMaidsClientProps) {
+/** 0501234567, 501234567 and +966501234567 all become 0501234567. */
+const localPhone = (phone: string) => `0${phone.replace(/^(\+966|0)/, "")}`;
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Riyadh",
+});
+
+export default function AdminMaidsClient({
+  initialMaids,
+  leads,
+}: AdminMaidsClientProps) {
   const [maids, setMaids] = useState<Maid[]>(initialMaids);
   const [editingMaid, setEditingMaid] = useState<Maid | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    type: "success" | "error";
+  } | null>(null);
   const router = useRouter();
-
-  // Clear session on page refresh (but not on initial load after login)
-  useEffect(() => {
-    // Check if this is a refresh by looking at navigation type and referrer
-    const checkIfRefresh = () => {
-      try {
-        const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-        const navEntry = navEntries[0];
-        const referrer = document.referrer;
-        
-        // If referrer is the same page (admin/helpers), it's likely a refresh
-        // If referrer is empty or different, it's likely initial navigation
-        const isSamePage =
-          referrer.includes("/admin/helpers") || referrer.includes("/admin/maids");
-        
-        // Only log out if:
-        // 1. Navigation type is 'reload' AND
-        // 2. Referrer is the same page (indicating refresh, not initial load)
-        if (navEntry?.type === 'reload' && isSamePage) {
-          // Page was refreshed - clear session and redirect to login
-          document.cookie = "admin_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-          router.push("/admin");
-        }
-      } catch (e) {
-        // If check fails, don't log out - prevents false logouts
-      }
-    };
-    
-    // Wait a bit for performance API and referrer to be available
-    const timer = setTimeout(checkIfRefresh, 300);
-    return () => clearTimeout(timer);
-  }, [router]);
 
   // Sync state with props when initialMaids changes (after refresh)
   useEffect(() => {
@@ -63,67 +49,62 @@ export default function AdminMaidsClient({ initialMaids }: AdminMaidsClientProps
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this helper?")) {
+    if (!confirm("Delete this helper and her photos? This cannot be undone.")) {
       return;
     }
 
     const result = await deleteMaidAction(id);
     if (result.success) {
       setMaids(maids.filter((m) => m.id !== id));
-      showToast("Helper deleted successfully", "success");
+      showToast("Helper deleted", "success");
       router.refresh();
     } else {
-      showToast(result.error || "Failed to delete helper", "error");
+      showToast(result.error || "The helper was not deleted", "error");
     }
   };
 
-  const handleEdit = (maid: Maid) => {
-    setEditingMaid(maid);
-    setShowForm(true);
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingMaid(null);
   };
 
   const handleFormSuccess = () => {
-    setShowForm(false);
-    setEditingMaid(null);
+    showToast(editingMaid ? "Helper updated" : "Helper added", "success");
+    closeForm();
     router.refresh();
-    showToast(
-      editingMaid ? "Helper updated successfully" : "Helper created successfully",
-      "success"
-    );
-  };
-
-  const handleLogout = async () => {
-    await logoutAction();
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
-        <div className="flex gap-4">
+    <div dir="ltr" lang="en" className="wrap py-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="section-title">Admin</h1>
+        <div className="flex gap-3">
           <button
+            type="button"
             onClick={() => {
               setEditingMaid(null);
               setShowForm(true);
             }}
-            className="bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
+            className="btn-blue"
           >
-            Add New Helper
+            Add helper
           </button>
           <button
-            onClick={handleLogout}
-            className="bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-700 transition-colors"
+            type="button"
+            onClick={() => logoutAction()}
+            className="btn-outline"
           >
-            Logout
+            Log out
           </button>
         </div>
       </div>
 
       {toast && (
         <div
-          className={`fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
-            toast.type === "success" ? "bg-green-500" : "bg-red-500"
-          } text-white`}
+          role="status"
+          className={`fixed bottom-6 left-1/2 z-[110] -translate-x-1/2 rounded-full px-6 py-3 font-semibold text-white ${
+            toast.type === "success" ? "bg-leaf-700" : "bg-red-700"
+          }`}
         >
           {toast.message}
         </div>
@@ -134,139 +115,134 @@ export default function AdminMaidsClient({ initialMaids }: AdminMaidsClientProps
           maid={editingMaid}
           allMaids={maids}
           onSuccess={handleFormSuccess}
-          onCancel={() => {
-            setShowForm(false);
-            setEditingMaid(null);
-          }}
+          onCancel={closeForm}
         />
       )}
 
-      {/* Table View */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden mb-8">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Helper ID
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Photo
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {maids.map((maid) => {
-              const maidDisplayId = getMaidDisplayId(maid, maids);
-              const handleCopyId = () => {
-                navigator.clipboard.writeText(maidDisplayId);
-                showToast("Helper ID copied to clipboard", "success");
-              };
-              
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold text-primary-800">
+          Inquiries ({leads.length})
+        </h2>
+        {leads.length === 0 ? (
+          <p className="mt-3 text-slate-600">
+            Inquiries that visitors send from the helpers page appear here.
+          </p>
+        ) : (
+          <ul className="mt-4 max-h-[36rem] divide-y divide-slate-200 overflow-y-auto border-y border-slate-200">
+            {leads.map((lead) => {
+              const phone = localPhone(lead.phone);
               return (
-                <tr key={maid.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">
-                    <button
-                      onClick={handleCopyId}
-                      className="hover:text-primary-600 transition-colors cursor-pointer"
-                      title="Click to copy"
+                <li
+                  key={lead.id}
+                  className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[1.2fr_1fr_2fr_auto] md:items-center"
+                >
+                  <div>
+                    <p className="font-semibold">
+                      <bdi>{lead.name}</bdi>
+                    </p>
+                    <p
+                      className="text-sm text-slate-600"
+                      suppressHydrationWarning
                     >
-                      {maidDisplayId}
-                    </button>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="relative h-12 w-12">
-                      <Image
-                        src={maid.photos[0] || "/helpers/placeholder.svg"}
-                        alt={maid.name}
-                        fill
-                        className="object-cover rounded"
-                      />
-                      {/* Maid ID overlay on top of picture */}
-                      <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded">
-                        <button
-                          onClick={handleCopyId}
-                          className="text-white font-mono text-xs font-semibold hover:text-primary-300 transition-colors cursor-pointer"
-                          title="Click to copy"
-                        >
-                          {maidDisplayId}
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      {dateFormat.format(new Date(lead.createdAt))}
+                    </p>
+                  </div>
+                  <p className="text-sm">
+                    Helper {lead.maidId.replace("MAID", "")}
+                  </p>
+                  <p dir="auto" className="text-sm text-slate-700">
+                    {[lead.message, lead.email].filter(Boolean).join("\n")}
+                  </p>
+                  <p className="flex flex-wrap gap-4 text-sm font-semibold">
+                    <a
+                      href={telLink(phone)}
+                      className="text-primary-600 underline"
+                    >
+                      {phone}
+                    </a>
+                    <a
+                      href={whatsappLink(undefined, phone)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-leaf-700 underline"
+                    >
+                      WhatsApp
+                    </a>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-14">
+        <h2 className="text-2xl font-bold text-primary-800">
+          Helpers ({maids.length})
+        </h2>
+        <p className="mt-2 text-slate-600">
+          Helpers from countries that you no longer offer stay here, but
+          visitors cannot see them.
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+          {maids.map((maid) => {
+            const displayId = getMaidDisplayId(maid, maids);
+            const isPublic = Boolean(findCountry(maid.nationality));
+            return (
+              <article
+                key={maid.id}
+                className="overflow-hidden rounded-2xl border border-slate-200"
+              >
+                <div className="relative aspect-[4/5] bg-slate-100">
+                  <Image
+                    src={maid.photos[0] || "/helpers/placeholder.svg"}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 270px, 50vw"
+                    className={`object-cover ${isPublic ? "" : "opacity-50"}`}
+                  />
+                </div>
+                <div className="p-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(displayId);
+                      showToast(`${displayId} copied`, "success");
+                    }}
+                    title="Copy the helper number"
+                    className="font-bold tabular-nums text-primary-800 hover:underline"
+                  >
+                    {displayId}
+                  </button>
+                  <p className="text-sm text-slate-600">
+                    {maid.nationality}
+                    {!isPublic && " (hidden from visitors)"}
+                  </p>
+                  <div className="mt-3 flex gap-4 text-sm font-semibold">
                     <button
-                      onClick={() => handleEdit(maid)}
-                      className="text-primary-600 hover:text-primary-900 mr-4"
+                      type="button"
+                      onClick={() => {
+                        setEditingMaid(maid);
+                        setShowForm(true);
+                      }}
+                      className="py-1 text-primary-600 underline"
                     >
                       Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(maid.id)}
-                      className="text-red-600 hover:text-red-900"
+                      className="py-1 text-red-700 underline"
                     >
                       Delete
                     </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Grid View */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {maids.map((maid) => {
-          const maidDisplayId = getMaidDisplayId(maid, maids);
-          const handleCopyId = () => {
-            navigator.clipboard.writeText(maidDisplayId);
-            showToast("Helper ID copied to clipboard", "success");
-          };
-          
-          return (
-            <div key={maid.id} className="bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="relative h-48 w-full">
-                <Image
-                  src={maid.photos[0] || "/helpers/placeholder.svg"}
-                  alt={maid.name}
-                  fill
-                  className="object-cover"
-                />
-                {/* Maid ID overlay on top of picture */}
-                <div className="absolute top-0 left-0 right-0 bg-black bg-opacity-70 px-3 py-2">
-                  <button
-                    onClick={handleCopyId}
-                    className="text-white font-mono text-sm font-semibold hover:text-primary-300 transition-colors cursor-pointer w-full text-left"
-                    title="Click to copy"
-                  >
-                    {maidDisplayId}
-                  </button>
+                  </div>
                 </div>
-              </div>
-              <div className="p-4">
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEdit(maid)}
-                    className="flex-1 bg-primary-600 text-white px-3 py-1 rounded text-sm hover:bg-primary-700 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(maid.id)}
-                    className="flex-1 bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 transition-colors"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
-

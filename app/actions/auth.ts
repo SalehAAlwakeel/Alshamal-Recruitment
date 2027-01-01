@@ -1,43 +1,26 @@
 "use server";
 
-import { setAuthCookie, removeAuthCookie } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { loginSchema } from "@/lib/validation";
+import { removeAuthCookie, safeEqual, setAuthCookie } from "@/lib/auth";
 
-export async function loginAction(formData: FormData) {
-  const password = formData.get("password") as string;
+export async function loginAction(
+  _previous: { error?: string },
+  formData: FormData
+): Promise<{ error?: string }> {
   const adminPassword = process.env.ADMIN_PASSWORD;
-
-  // Check if admin password is configured
   if (!adminPassword) {
-    console.error("ERROR: ADMIN_PASSWORD is not set in environment variables");
-    console.error("Please create .env.local file with: ADMIN_PASSWORD=your_password");
-    throw new Error("Server configuration error: Admin password not configured. Please contact the administrator.");
+    console.error("ADMIN_PASSWORD is not set in the environment variables");
+    return { error: "The admin password is not set up on the server yet." };
   }
 
-  // Validate input
-  if (!password) {
-    throw new Error("Password is required");
+  if (!safeEqual(String(formData.get("password") ?? ""), adminPassword)) {
+    // Slow down password guessing
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return { error: "Wrong password. Check it and try again." };
   }
 
-  try {
-    const validated = loginSchema.parse({ password });
-    
-    // Compare passwords
-    if (validated.password === adminPassword) {
-      await setAuthCookie();
-      redirect("/admin/helpers");
-    } else {
-      throw new Error("Invalid password. Please check your password and try again.");
-    }
-  } catch (error: any) {
-    // Handle Next.js redirect (which throws an error, but it's actually success)
-    if (error?.digest?.startsWith("NEXT_REDIRECT")) {
-      throw error; // Let the redirect happen
-    }
-    // Re-throw other errors with their messages
-    throw error;
-  }
+  await setAuthCookie();
+  redirect("/admin/helpers");
 }
 
 export async function logoutAction() {

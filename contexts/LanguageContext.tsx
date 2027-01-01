@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
 import { Language, getTranslations } from "@/lib/translations";
 
 type LanguageContextType = {
@@ -14,11 +20,11 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
+  const [language, setLanguageState] = useState<Language>("ar");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Get language from cookie or default to 'en'
+    // Arabic is the default; a saved choice wins
     const savedLang = document.cookie
       .split("; ")
       .find((row) => row.startsWith("lang="))
@@ -62,4 +68,3 @@ export function useLanguage() {
   }
   return context;
 }
-

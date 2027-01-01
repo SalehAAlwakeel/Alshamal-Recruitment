@@ -2,26 +2,24 @@
 
 import { nanoid } from "nanoid";
 import { createLead } from "@/lib/data";
-import type { Lead } from "@/types/lead";
+import { leadSchema } from "@/lib/validation";
 
-export async function submitLead(data: {
-  maidId: string;
-  name: string;
-  phone: string;
-  email?: string;
-  message?: string;
-}) {
-  const lead: Lead = {
-    id: nanoid(),
-    maidId: data.maidId,
-    name: data.name,
-    phone: data.phone,
-    email: data.email,
-    message: data.message,
-    createdAt: new Date().toISOString(),
-  };
+export async function submitLead(
+  input: unknown
+): Promise<{ success: boolean }> {
+  const parsed = leadSchema.safeParse(input);
+  if (!parsed.success) return { success: false };
 
-  await createLead(lead);
-  return { success: true };
+  try {
+    await createLead({
+      ...parsed.data,
+      id: nanoid(),
+      email: parsed.data.email || undefined,
+      createdAt: new Date().toISOString(),
+    });
+    return { success: true };
+  } catch (err) {
+    console.error("submitLead error:", err);
+    return { success: false };
+  }
 }
-

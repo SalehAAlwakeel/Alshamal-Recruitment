@@ -11,12 +11,19 @@ import {
   getMaidById,
 } from "@/lib/data";
 import { maidSchema } from "@/lib/validation";
+import { isAuthenticated } from "@/lib/auth";
 import type { Maid } from "@/types/maid";
 import { generateNextMaidId } from "@/lib/utils";
 import { getSupabaseAdmin, SUPABASE_STORAGE_BUCKET } from "@/lib/supabaseAdmin";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+// Server actions can be called directly, so each one checks the session itself.
+const NOT_LOGGED_IN = {
+  success: false,
+  error: "Your session has ended. Log in again.",
+};
 
 function sanitizeFilename(filename: string): string {
   return filename
@@ -67,6 +74,7 @@ function extractStorageObjectPath(publicUrl: string): string | null {
 }
 
 export async function createMaidAction(formData: FormData) {
+  if (!(await isAuthenticated())) return NOT_LOGGED_IN;
   try {
     const nationality = formData.get("nationality") as string;
     const notes = undefined;
@@ -75,7 +83,10 @@ export async function createMaidAction(formData: FormData) {
     const photoFiles = formData.getAll("photos") as File[];
     const photos: string[] = [];
 
-    if (photoFiles.length === 0 || (photoFiles.length === 1 && !photoFiles[0].name)) {
+    if (
+      photoFiles.length === 0 ||
+      (photoFiles.length === 1 && !photoFiles[0].name)
+    ) {
       throw new Error("At least one photo is required");
     }
 
@@ -132,6 +143,7 @@ export async function createMaidAction(formData: FormData) {
 }
 
 export async function updateMaidAction(id: string, formData: FormData) {
+  if (!(await isAuthenticated())) return NOT_LOGGED_IN;
   try {
     const nationality = formData.get("nationality") as string;
     const notes = undefined;
@@ -214,6 +226,7 @@ export async function updateMaidAction(id: string, formData: FormData) {
 }
 
 export async function deleteMaidAction(id: string) {
+  if (!(await isAuthenticated())) return NOT_LOGGED_IN;
   try {
     const supabaseAdmin = getSupabaseAdmin();
     const maid = await getMaidById(id);
@@ -237,4 +250,3 @@ export async function deleteMaidAction(id: string) {
     return { success: false, error: error.message };
   }
 }
-

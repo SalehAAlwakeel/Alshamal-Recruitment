@@ -1,0 +1,9 @@
+# Netlify finds Next.js by itself and sets up the server parts on its own.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # These values are public: the Supabase address is part of every photo link.
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL,NEXT_PUBLIC_SUPABASE_URL,SUPABASE_STORAGE_BUCKET"

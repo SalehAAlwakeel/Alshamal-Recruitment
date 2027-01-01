@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import type { Maid } from "@/types/maid";
 import { getMaidDisplayId } from "@/lib/utils";
-import MaidCard from "./MaidCard";
+import { countries, findCountry, whatsappLink } from "@/lib/site";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useRouter } from "next/navigation";
+import MaidCard from "./MaidCard";
+import PageHeader from "./PageHeader";
+import { ChatIcon } from "./Icons";
 
 interface MaidsClientProps {
   initialMaids: Maid[];
 }
 
 export default function MaidsClient({ initialMaids }: MaidsClientProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const [countryKey, setCountryKey] = useState<string | null>(null);
   const lastRefreshAt = useRef(0);
 
   // Keep the public list in sync when the user switches back from the admin tab.
@@ -25,79 +30,139 @@ export default function MaidsClient({ initialMaids }: MaidsClientProps) {
       lastRefreshAt.current = now;
       router.refresh();
     };
-
-    const onFocus = () => maybeRefresh();
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        maybeRefresh();
-      }
+      if (document.visibilityState === "visible") maybeRefresh();
     };
 
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", maybeRefresh);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", maybeRefresh);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [router]);
 
+  // Countries that actually have helpers listed right now
+  const available = useMemo(
+    () =>
+      countries.filter((c) =>
+        initialMaids.some((m) => findCountry(m.nationality)?.key === c.key)
+      ),
+    [initialMaids]
+  );
+
   const filteredMaids = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return initialMaids;
-    }
+    const query = searchQuery.trim().toLowerCase();
     return initialMaids.filter((maid) => {
-      const maidDisplayId = getMaidDisplayId(maid, initialMaids);
-      return maidDisplayId.toLowerCase().includes(searchQuery.toLowerCase());
+      if (countryKey && findCountry(maid.nationality)?.key !== countryKey) {
+        return false;
+      }
+      return (
+        !query ||
+        getMaidDisplayId(maid, initialMaids).toLowerCase().includes(query)
+      );
     });
-  }, [initialMaids, searchQuery]);
+  }, [initialMaids, searchQuery, countryKey]);
+
+  const isEmpty = initialMaids.length === 0;
 
   return (
-    <div className="container mx-auto px-4 py-12 text-white">
-      <div className="mb-8 space-y-2">
-        <h1 className="text-3xl md:text-4xl font-extrabold">
-          {t.maids.title}
-        </h1>
-        <p className="text-sm md:text-base text-primary-100/80">
-          {t.maids.headerTagline}
-        </p>
+    <>
+      <PageHeader title={t.maids.title}>{t.maids.intro}</PageHeader>
+
+      <div className="wrap py-10 md:py-14">
+        {!isEmpty && (
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+            <div
+              role="group"
+              aria-label={t.maids.nationality}
+              className="flex flex-wrap gap-2"
+            >
+              {[null, ...available].map((c) => {
+                const active = countryKey === (c?.key ?? null);
+                return (
+                  <button
+                    key={c?.key ?? "all"}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCountryKey(c?.key ?? null)}
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      active
+                        ? "border-primary-600 bg-primary-600 text-white"
+                        : "border-slate-300 text-slate-700 hover:border-primary-400"
+                    }`}
+                  >
+                    {c && (
+                      <Image
+                        src={c.flag}
+                        alt=""
+                        width={20}
+                        height={20}
+                        unoptimized
+                        className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
+                      />
+                    )}
+                    {c ? c.name[language] : t.maids.all}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-full sm:w-72">
+              <label
+                htmlFor="helper-search"
+                className="mb-2 block text-sm font-semibold"
+              >
+                {t.maids.searchLabel}
+              </label>
+              <input
+                id="helper-search"
+                type="search"
+                inputMode="numeric"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.maids.searchPlaceholder}
+                className="field"
+              />
+            </div>
+          </div>
+        )}
+
+        {filteredMaids.length > 0 ? (
+          <>
+            <p className="mb-5 text-slate-600" aria-live="polite">
+              {t.maids.count}: {filteredMaids.length}
+            </p>
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredMaids.map((maid) => (
+                <MaidCard
+                  key={maid.id}
+                  maid={maid}
+                  maidDisplayId={getMaidDisplayId(maid, initialMaids)}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="rounded-3xl bg-paper px-6 py-14 text-center">
+            <p className="text-xl font-bold text-primary-800">
+              {isEmpty ? t.maids.empty : t.maids.noResults}
+            </p>
+            <p className="mt-2 text-slate-600">
+              {isEmpty ? t.maids.emptyHint : t.maids.noResultsHint}
+            </p>
+            <a
+              href={whatsappLink(t.home.heroMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-green mt-6"
+            >
+              <ChatIcon />
+              {t.maids.askWhatsapp}
+            </a>
+          </div>
+        )}
       </div>
-
-      {/* Search Bar */}
-      <div className="bg-white/90 backdrop-blur-sm p-6 rounded-lg shadow-md mb-8">
-        <label className="block text-sm font-medium text-gray-800 mb-2">
-          {t.maids.searchLabel}
-        </label>
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t.maids.searchPlaceholder}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-gray-900"
-        />
-      </div>
-
-      {/* Results count */}
-      <p className="text-white/80 mb-4">
-        {t.maids.showing} {filteredMaids.length} {t.maids.of} {initialMaids.length} {t.maids.maids}
-      </p>
-
-      {/* Grid */}
-      {filteredMaids.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredMaids.map((maid) => (
-            <MaidCard
-              key={maid.id}
-              maid={maid}
-              maidDisplayId={getMaidDisplayId(maid, initialMaids)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12">
-          <p className="text-gray-600 text-lg">{t.maids.noResults}</p>
-        </div>
-      )}
-    </div>
+    </>
   );
 }
-
